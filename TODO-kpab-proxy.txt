@@ -1,0 +1,21 @@
+KPAB.fm Stream Proxy Fix
+========================
+
+The AzuraCast /listen/ proxy path returns 404:
+  http://kpab.fm/listen/kpab.fm/radio.mp3  → 404
+
+The stream works locally on the Pi:
+  http://localhost:8000/radio.mp3  → 200 (Icecast, 192kbps MP3)
+
+Port 8000 is mapped in Docker but not exposed externally (router/firewall).
+
+Options:
+1. Open port 8000 on the router → stream at http://kpab.fm:8000/radio.mp3
+2. Fix the AzuraCast reverse proxy (nginx) so /listen/ path works
+3. Add a Cloudflare tunnel or similar to expose port 8000 via HTTPS
+
+The now-playing API also needs fixing:
+  http://kpab.fm/api/nowplaying/1  → works but returns http:// listen URLs
+
+Once fixed, update DEFAULT_CHANNELS in src/radio-core.js with the working URL
+and move KPAB back to the top of the list.

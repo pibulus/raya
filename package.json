@@ -1,0 +1,14 @@
+{
+  "name": "raya-radio-widget",
+  "version": "0.1.0",
+  "description": "Embeddable internet radio widget. Drop it on any page.",
+  "type": "module",
+  "main": "src/radio-widget.js",
+  "scripts": {
+    "dev": "npx serve . -p 3333",
+    "build": "npx esbuild src/radio-widget.js --bundle --minify --format=iife --outfile=dist/radio-widget.min.js"
+  },
+  "keywords": ["radio", "web-component", "widget", "somafm", "embeddable"],
+  "author": "Pablo Alvarado",
+  "license": "MIT"
+}
