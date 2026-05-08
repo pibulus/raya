@@ -3,12 +3,50 @@
   "version": "0.1.0",
   "description": "Embeddable internet radio widget. Drop it on any page.",
   "type": "module",
-  "main": "src/radio-widget.js",
+  "main": "./src/radio-widget.js",
+  "module": "./src/radio-widget.js",
+  "unpkg": "./dist/radio-widget.min.js",
+  "jsdelivr": "./dist/radio-widget.min.js",
+  "exports": {
+    ".": "./src/radio-widget.js",
+    "./core": "./src/radio-core.js",
+    "./styles": "./src/styles.js",
+    "./dist/radio-widget.min.js": "./dist/radio-widget.min.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "demo/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "dev": "npx serve . -p 3333",
-    "build": "npx esbuild src/radio-widget.js --bundle --minify --format=iife --outfile=dist/radio-widget.min.js"
+    "build": "esbuild src/radio-widget.js --bundle --minify --format=iife --global-name=RayaRadio --outfile=dist/radio-widget.min.js",
+    "prepack": "npm run build",
+    "pack:check": "npm pack --dry-run"
   },
-  "keywords": ["radio", "web-component", "widget", "somafm", "embeddable"],
+  "keywords": [
+    "radio",
+    "internet-radio",
+    "web-component",
+    "widget",
+    "somafm",
+    "azuracast",
+    "embeddable"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pibulus/raya.git"
+  },
+  "homepage": "https://github.com/pibulus/raya#readme",
+  "bugs": {
+    "url": "https://github.com/pibulus/raya/issues"
+  },
   "author": "Pablo Alvarado",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
 }

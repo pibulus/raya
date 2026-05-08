@@ -10,47 +10,68 @@ const FALLBACK_STORE = new Map();
 
 const DEFAULT_CHANNELS = [
   {
+    id: 'kpab',
+    name: 'KPAB.fm',
+    shortLabel: 'KPAB',
+    description: 'Brunswick pirate radio, live from the good pile.',
+    stream: 'https://kpab.fm/radio.mp3',
+    nowPlayingUrl: 'https://kpab.fm/api/nowplaying/1',
+  },
+  {
     id: 'groovesalad',
     name: 'Groove Salad',
     shortLabel: 'Groove Salad',
-    description: 'Downtempo ambient grooves.',
-    stream: 'https://ice4.somafm.com/groovesalad-128-mp3',
+    description: 'Ambient and downtempo beats from SomaFM.',
+    stream: 'https://ice2.somafm.com/groovesalad-128-mp3',
+  },
+  {
+    id: 'beatblender',
+    name: 'Beat Blender',
+    shortLabel: 'Beat Blender',
+    description: 'Late-night deep house and downtempo chill.',
+    stream: 'https://ice2.somafm.com/beatblender-128-mp3',
+  },
+  {
+    id: 'fluid',
+    name: 'Fluid',
+    shortLabel: 'Fluid',
+    description: 'Instrumental hip-hop, future soul, and liquid trap.',
+    stream: 'https://ice2.somafm.com/fluid-128-mp3',
+  },
+  {
+    id: 'lush',
+    name: 'Lush',
+    shortLabel: 'Lush',
+    description: 'Mellow vocals with an electronic lean.',
+    stream: 'https://ice2.somafm.com/lush-128-mp3',
   },
   {
     id: 'dronezone',
     name: 'Drone Zone',
     shortLabel: 'Drone Zone',
-    description: 'Spacey immersive drones.',
-    stream: 'https://ice4.somafm.com/dronezone-128-mp3',
+    description: 'Atmospheric textures with minimal beats.',
+    stream: 'https://ice2.somafm.com/dronezone-128-mp3',
+  },
+  {
+    id: 'deepspaceone',
+    name: 'Deep Space One',
+    shortLabel: 'Deep Space',
+    description: 'Deep ambient electronics for inner and outer space.',
+    stream: 'https://ice2.somafm.com/deepspaceone-128-mp3',
   },
   {
     id: 'secretagent',
     name: 'Secret Agent',
     shortLabel: 'Secret Agent',
     description: 'Spy lounge + noir.',
-    stream: 'https://ice4.somafm.com/secretagent-128-mp3',
+    stream: 'https://ice2.somafm.com/secretagent-128-mp3',
   },
   {
     id: 'defcon',
     name: 'DEF CON Radio',
     shortLabel: 'DEF CON',
     description: 'Hacker conference energy.',
-    stream: 'https://ice4.somafm.com/defcon-128-mp3',
-  },
-  {
-    id: 'lush',
-    name: 'Lush',
-    shortLabel: 'Lush',
-    description: 'Dreamy shoegaze + vocals.',
-    stream: 'https://ice4.somafm.com/lush-128-mp3',
-  },
-  {
-    id: 'kpab',
-    name: 'KPAB.fm',
-    shortLabel: 'KPAB',
-    description: 'Your station, your vibe.',
-    stream: 'http://kpab.fm/listen/kpab.fm/radio.mp3',
-    nowPlayingUrl: 'http://kpab.fm/api/nowplaying/1',
+    stream: 'https://ice2.somafm.com/defcon-128-mp3',
   },
 ];
 
@@ -87,7 +108,7 @@ function setStored(key, value) {
 export { DEFAULT_CHANNELS };
 
 export class RadioCore extends EventTarget {
-  constructor({ channels, storagePrefix = 'raya', defaultVolume = 0.8 } = {}) {
+  constructor({ channels, storagePrefix = 'raya', defaultVolume = 0.8, defaultChannel } = {}) {
     super();
     this._prefix = storagePrefix;
     this._channels = channels?.length ? [...channels] : [...DEFAULT_CHANNELS];
@@ -101,7 +122,9 @@ export class RadioCore extends EventTarget {
     this._volume = storedVolume !== null ? parseFloat(storedVolume) : defaultVolume;
 
     const storedChannel = getStored(`${this._prefix}.channel`);
-    this._channelId = this._validId(storedChannel) || this._channels[0].id;
+    this._channelId = this._validId(storedChannel)
+      || this._validId(defaultChannel)
+      || this._channels[0].id;
   }
 
   // -------------------------------------------------------------------
@@ -124,12 +147,14 @@ export class RadioCore extends EventTarget {
     if (!this._validId(this._channelId)) {
       this._channelId = this._channels[0].id;
       setStored(`${this._prefix}.channel`, this._channelId);
+      this._emit('channelchange', { channel: this.currentChannel });
     }
     this._emit('channelsupdate', { channels: this.channels });
   }
 
   setVolume(n) {
-    this._volume = Math.max(0, Math.min(1, n));
+    const value = Number.isFinite(n) ? n : this._volume;
+    this._volume = Math.max(0, Math.min(1, value));
     if (this._audio) this._audio.volume = this._volume;
     setStored(`${this._prefix}.volume`, String(this._volume));
     this._emit('volumechange', { volume: this._volume });
@@ -228,6 +253,7 @@ export class RadioCore extends EventTarget {
     const poll = async () => {
       try {
         const res = await fetch(channel.nowPlayingUrl);
+        if (!res.ok) return;
         const data = await res.json();
         const np = data?.now_playing?.song;
         if (np) {

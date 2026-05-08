@@ -13,15 +13,15 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --ink: #2d2d2d;
-      --bg: #131320;
-      --bg-card: #1e1e2e;
-      --surface: #ff6b6b;
-      --surface-2: #ff9ff3;
-      --muted: #555;
-      --accent: #a8e6cf;
-      --accent-2: #c3b1e1;
-      --accent-3: #ffecd2;
+      --ink: #f3eadf;
+      --bg: #100f15;
+      --bg-card: #17151d;
+      --surface: #ff5c77;
+      --surface-2: #8fddc2;
+      --muted: #817987;
+      --accent: #b9f27c;
+      --accent-2: #7bc7ff;
+      --accent-3: #f7a84f;
       --border: 3px;
       --radius: 16px;
       --shadow: 5px 5px 0;
@@ -31,7 +31,8 @@
 
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background:
+        linear-gradient(180deg, #100f15 0%, #17111b 42%, #0f1d1c 100%);
       color: #e8e0d6;
       min-height: 100vh;
       line-height: 1.5;
@@ -49,19 +50,16 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Gradient backdrop */
+    /* Signal field */
     body::before {
       content: '';
       position: fixed;
-      top: -30%;
-      left: -10%;
-      width: 120%;
-      height: 100%;
+      inset: 0;
       background:
-        radial-gradient(ellipse at 20% 15%, rgba(255, 107, 107, 0.22) 0%, transparent 45%),
-        radial-gradient(ellipse at 78% 25%, rgba(195, 177, 225, 0.18) 0%, transparent 40%),
-        radial-gradient(ellipse at 50% 70%, rgba(168, 230, 207, 0.14) 0%, transparent 45%),
-        radial-gradient(ellipse at 85% 80%, rgba(255, 159, 243, 0.12) 0%, transparent 35%);
+        repeating-linear-gradient(90deg, rgba(143, 221, 194, 0.055) 0 1px, transparent 1px 54px),
+        repeating-linear-gradient(0deg, rgba(255, 92, 119, 0.045) 0 1px, transparent 1px 54px),
+        linear-gradient(120deg, rgba(255, 92, 119, 0.16), transparent 36%, rgba(185, 242, 124, 0.10) 68%, transparent);
+      mask-image: linear-gradient(180deg, black 0%, black 74%, transparent 100%);
       pointer-events: none;
       z-index: 0;
     }
@@ -69,13 +67,13 @@
     .page {
       position: relative;
       z-index: 1;
-      max-width: 560px;
+      max-width: 760px;
       margin: 0 auto;
-      padding: 80px 24px 100px;
+      padding: 64px 24px 88px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 56px;
+      gap: 36px;
     }
 
     /* ── Hero ── */
@@ -84,33 +82,33 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
     }
 
     .hero__title {
       font-family: var(--font-mono);
       font-weight: 700;
-      font-size: clamp(5.5rem, 18vw, 10rem);
-      letter-spacing: -0.04em;
+      font-size: clamp(4.8rem, 16vw, 9rem);
+      letter-spacing: 0;
       line-height: 0.9;
-      background: linear-gradient(135deg, #ff9ff3 0%, #a8e6cf 50%, #c3b1e1 100%);
+      background: linear-gradient(135deg, #ff5c77 0%, #f7a84f 32%, #8fddc2 66%, #7bc7ff 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
       /* Chunky stroke via paint-order on the element itself */
-      -webkit-text-stroke: 2px rgba(255, 159, 243, 0.45);
+      -webkit-text-stroke: 2px rgba(255, 92, 119, 0.38);
       paint-order: stroke fill;
       filter:
-        drop-shadow(0 0 20px rgba(255, 159, 243, 0.55))
-        drop-shadow(0 0 60px rgba(168, 230, 207, 0.25))
-        drop-shadow(4px 6px 0px rgba(195, 177, 225, 0.4));
+        drop-shadow(0 0 20px rgba(255, 92, 119, 0.45))
+        drop-shadow(0 0 54px rgba(143, 221, 194, 0.22))
+        drop-shadow(5px 7px 0px rgba(123, 199, 255, 0.25));
     }
 
     .hero__sub {
       font-family: var(--font-mono);
       font-size: 0.82rem;
       color: rgba(232, 224, 214, 0.55);
-      letter-spacing: 0.12em;
+      letter-spacing: 0;
       text-transform: uppercase;
     }
 
@@ -119,7 +117,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 16px;
+      width: 100%;
     }
 
     .stage__glow {
@@ -136,7 +135,9 @@
       position: absolute;
       inset: -30px;
       border-radius: 36px;
-      background: radial-gradient(ellipse at center, rgba(255, 107, 107, 0.12), transparent 70%);
+      background:
+        linear-gradient(90deg, transparent, rgba(185, 242, 124, 0.10), transparent),
+        repeating-linear-gradient(90deg, transparent 0 14px, rgba(255, 92, 119, 0.12) 14px 16px);
       z-index: -1;
       opacity: 0;
       transition: opacity 600ms ease;
@@ -166,17 +167,13 @@
     /* ── Pitch ── */
     .pitch {
       text-align: center;
-      max-width: 420px;
+      max-width: 520px;
       width: 100%;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: 600;
       line-height: 1.7;
       color: #ddd;
-      background: color-mix(in srgb, var(--accent-2) 8%, var(--bg-card));
-      border: var(--border) solid rgba(255,255,255,0.12);
-      border-radius: var(--radius);
-      padding: 24px 28px;
-      box-shadow: var(--shadow) rgba(255,255,255,0.06);
+      padding: 6px 0;
     }
 
     .pitch em {
@@ -190,7 +187,7 @@
     /* ── Snippet ── */
     .snippet {
       width: 100%;
-      max-width: 420px;
+      max-width: 560px;
     }
 
     .snippet__header {
@@ -209,7 +206,7 @@
       font-size: 0.65rem;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0;
     }
 
     .snippet__dots {
@@ -247,7 +244,7 @@
       background: var(--surface);
       color: white;
       border-color: var(--surface);
-      box-shadow: 3px 3px 0 rgba(255,107,107,0.3);
+      box-shadow: 3px 3px 0 rgba(255,92,119,0.3);
     }
 
     .snippet__copy:active {
@@ -264,8 +261,8 @@
       border: var(--border) solid #e8e0d6;
       border-radius: 0 0 var(--radius) var(--radius);
       box-shadow: var(--shadow) rgba(255,255,255,0.08);
-      overflow-x: auto;
-      white-space: pre;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
 
     .snippet__code .t { color: var(--surface-2); }
@@ -292,24 +289,24 @@
     }
 
     .kicker:nth-child(1) {
-      background: rgba(168, 230, 207, 0.15);
-      border-color: #a8e6cf;
-      color: #a8e6cf;
+      background: rgba(185, 242, 124, 0.12);
+      border-color: #b9f27c;
+      color: #b9f27c;
     }
     .kicker:nth-child(2) {
-      background: rgba(255, 159, 243, 0.15);
-      border-color: #ff9ff3;
-      color: #ff9ff3;
+      background: rgba(255, 92, 119, 0.13);
+      border-color: #ff5c77;
+      color: #ff9aaa;
     }
     .kicker:nth-child(3) {
-      background: rgba(255, 236, 210, 0.15);
-      border-color: #ffecd2;
-      color: #ffecd2;
+      background: rgba(143, 221, 194, 0.13);
+      border-color: #8fddc2;
+      color: #8fddc2;
     }
     .kicker:nth-child(4) {
-      background: rgba(195, 177, 225, 0.15);
-      border-color: #c3b1e1;
-      color: #c3b1e1;
+      background: rgba(123, 199, 255, 0.13);
+      border-color: #7bc7ff;
+      color: #7bc7ff;
     }
 
     .kicker:hover {
@@ -317,9 +314,6 @@
       box-shadow: 5px 5px 0 rgba(0,0,0,0.4);
       filter: brightness(1.15) saturate(1.2);
     }
-
-    .kicker__emoji { margin-right: 4px; }
-
     /* ── Footer ── */
     .footer {
       text-align: center;
@@ -342,49 +336,14 @@
 
     .footer__link:hover { color: var(--surface); }
 
-    /* ── Floating shapes ── */
-    .shape {
-      position: fixed;
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.18;
-    }
-
-    .shape--circle {
-      border-radius: 50%;
-      animation: drift var(--dur, 14s) ease-in-out infinite alternate;
-    }
-
-    .shape--ring {
-      border-radius: 50%;
-      border: 6px solid;
-      animation: drift var(--dur, 16s) ease-in-out infinite alternate;
-    }
-
-    .shape--pill {
-      border-radius: 999px;
-      animation: drift var(--dur, 17s) ease-in-out infinite alternate;
-    }
-
-    @keyframes drift {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      100% { transform: translate(var(--dx, 20px), var(--dy, -30px)) rotate(var(--r, 10deg)); }
-    }
-
     @media (max-width: 480px) {
       .page { padding: 48px 16px 60px; gap: 40px; }
+      .hero__title { font-size: clamp(4rem, 26vw, 5.5rem); }
+      .snippet__code { font-size: 0.68rem; }
     }
   </style>
 </head>
 <body>
-
-  <!-- Floating shapes -->
-  <div class="shape shape--circle" style="width:260px;height:260px;background:#ff6b6b;top:2%;left:-100px;--dur:15s;--dx:40px;--dy:-20px;--r:15deg;"></div>
-  <div class="shape shape--ring" style="width:180px;height:180px;border-color:#a8e6cf;top:38%;right:-60px;--dur:12s;--dx:-30px;--dy:25px;--r:-12deg;"></div>
-  <div class="shape shape--circle" style="width:120px;height:120px;background:#c3b1e1;bottom:18%;left:5%;--dur:18s;--dx:20px;--dy:-35px;--r:20deg;"></div>
-  <div class="shape shape--ring" style="width:90px;height:90px;border-color:#ffecd2;top:18%;right:12%;--dur:13s;--dx:-15px;--dy:20px;--r:-8deg;"></div>
-  <div class="shape shape--pill" style="width:140px;height:48px;background:#ff9ff3;bottom:35%;right:-30px;--dur:20s;--dx:-25px;--dy:-15px;--r:6deg;"></div>
-  <div class="shape shape--circle" style="width:60px;height:60px;background:#ffecd2;top:55%;left:3%;--dur:11s;--dx:18px;--dy:28px;--r:-15deg;"></div>
 
   <div class="page">
 
@@ -395,21 +354,21 @@
 
     <section class="stage">
       <div class="stage__glow" id="stage-glow">
-        <radio-widget theme="dark" id="radio"></radio-widget>
+        <radio-widget theme="dark" default-channel="kpab" id="radio"></radio-widget>
       </div>
       <p class="stage__np" id="np"></p>
     </section>
 
     <p class="pitch">
-      A <em>chunky little widget</em> that plays internet radio.
-      Drop it on any page. Pick your stations. Done.
+      A <em>sticky little radio</em> for pages that need an actual station dial.
+      KPAB up front, SomaFM in the pocket, no framework required.
     </p>
 
     <div class="kickers">
-      <span class="kicker"><span class="kicker__emoji">🧩</span> Web Component</span>
-      <span class="kicker"><span class="kicker__emoji">📡</span> Any stream</span>
-      <span class="kicker"><span class="kicker__emoji">🪶</span> Zero deps</span>
-      <span class="kicker"><span class="kicker__emoji">🎨</span> Themeable</span>
+      <span class="kicker">Web Component</span>
+      <span class="kicker">Any MP3 stream</span>
+      <span class="kicker">Zero deps</span>
+      <span class="kicker">Themeable</span>
     </div>
 
     <section class="snippet">
@@ -423,10 +382,10 @@
         <button class="snippet__copy" id="copy-btn" type="button">Copy</button>
       </div>
       <div class="snippet__code"><span class="c">// load it</span>
-<span class="t">&lt;script</span> <span class="a">src</span>=<span class="t">"raya.min.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+<span class="t">&lt;script</span> <span class="a">src</span>=<span class="t">"https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"</span><span class="t">&gt;&lt;/script&gt;</span>
 
 <span class="c">// use it</span>
-<span class="t">&lt;radio-widget</span> <span class="a">theme</span>=<span class="t">"dark"</span><span class="t">&gt;&lt;/radio-widget&gt;</span></div>
+<span class="t">&lt;radio-widget</span> <span class="a">theme</span>=<span class="t">"dark"</span> <span class="a">default-channel</span>=<span class="t">"kpab"</span><span class="t">&gt;&lt;/radio-widget&gt;</span></div>
     </section>
 
     <footer class="footer">
@@ -453,13 +412,14 @@
     radio.addEventListener('nowplaying', (e) => {
       const d = e.detail.nowPlaying;
       if (d?.artist) {
-        np.textContent = `${d.artist} — ${d.title}`;
+        np.textContent = `${d.artist} - ${d.title}`;
         np.classList.add('is-live');
       }
     });
 
     document.getElementById('copy-btn').addEventListener('click', function() {
-      navigator.clipboard.writeText('<script src="raya.min.js"><\/script>\n<radio-widget theme="dark"><\/radio-widget>');
+      const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
+      navigator.clipboard.writeText(snippet);
       this.textContent = 'Copied!';
       setTimeout(() => this.textContent = 'Copy', 1500);
     });

@@ -34,12 +34,14 @@ class RadioWidget extends HTMLElement {
       channels,
       storagePrefix: this.getAttribute('storage-key') || 'raya',
       defaultVolume: this._parseVolume(this.getAttribute('volume')),
+      defaultChannel: this.getAttribute('default-channel'),
     });
 
     if (!this.hasAttribute('theme')) this.setAttribute('theme', 'auto');
 
     this._render();
     this._bind();
+    this._updateUI();
   }
 
   disconnectedCallback() {
@@ -56,6 +58,9 @@ class RadioWidget extends HTMLElement {
     if (name === 'volume' && newVal !== null) {
       this._core.setVolume(this._parseVolume(newVal));
       if (this._els.volume) this._els.volume.value = this._core.volume * 100;
+    }
+    if (name === 'default-channel' && newVal) {
+      this._core.switchChannel(newVal).catch((err) => console.warn('[raya]', err.message));
     }
   }
 
@@ -80,7 +85,10 @@ class RadioWidget extends HTMLElement {
       <style>${styles}</style>
       <div class="radio" part="container">
         <button class="radio__toggle" part="toggle" type="button" aria-pressed="false">
-          <span class="radio__icon">📻</span>
+          <span class="radio__art" aria-hidden="true">
+            <img class="radio__art-img" alt="" />
+            <span class="radio__art-fallback">FM</span>
+          </span>
           <span class="radio__copy">
             <span class="radio__label">Radio</span>
             <span class="radio__status">Off</span>
@@ -116,6 +124,8 @@ class RadioWidget extends HTMLElement {
       volume: $('.radio__volume'),
       volumeIcon: $('.radio__volume-icon'),
       nowPlaying: $('.radio__now-playing'),
+      art: $('.radio__art'),
+      artImg: $('.radio__art-img'),
     };
     this._renderOptions();
   }
@@ -125,15 +135,20 @@ class RadioWidget extends HTMLElement {
     if (!select || !this._core) return;
     const channels = this._core.channels;
     const current = this._core.currentChannel;
-    select.innerHTML = channels.map(ch =>
-      `<option value="${ch.id}" ${ch.id === current.id ? 'selected' : ''}>${ch.name}</option>`
-    ).join('');
+    const options = channels.map((ch) => {
+      const option = document.createElement('option');
+      option.value = ch.id;
+      option.textContent = ch.name;
+      option.selected = ch.id === current.id;
+      return option;
+    });
+    select.replaceChildren(...options);
   }
 
   _updateUI() {
     const core = this._core;
     if (!core) return;
-    const { container, toggle, status, pill, select, nowPlaying } = this._els;
+    const { container, toggle, status, pill, select, nowPlaying, art, artImg } = this._els;
     const playing = core.isPlaying;
     const channel = core.currentChannel;
 
@@ -148,11 +163,19 @@ class RadioWidget extends HTMLElement {
 
     const np = core.nowPlaying;
     if (np && np.artist && playing) {
-      nowPlaying.textContent = `${np.artist} — ${np.title}`;
+      nowPlaying.textContent = `${np.artist} - ${np.title}`;
       nowPlaying.classList.add('is-visible');
     } else {
-      nowPlaying.classList.remove('is-visible');
-      nowPlaying.textContent = '';
+      nowPlaying.textContent = channel.description || '';
+      nowPlaying.classList.toggle('is-visible', !!channel.description);
+    }
+
+    if (playing && np?.art) {
+      if (artImg.src !== np.art) artImg.src = np.art;
+      art.classList.add('has-art');
+    } else {
+      artImg.removeAttribute('src');
+      art.classList.remove('has-art');
     }
   }
 
@@ -162,7 +185,7 @@ class RadioWidget extends HTMLElement {
 
   _bind() {
     const core = this._core;
-    const { toggle, select, volume, volumeIcon } = this._els;
+    const { toggle, select, volume, volumeIcon, art, artImg } = this._els;
 
     // Click = play/pause. That's it.
     toggle.addEventListener('click', async () => {
@@ -205,8 +228,13 @@ class RadioWidget extends HTMLElement {
       }
     });
 
+    artImg.addEventListener('error', () => {
+      art.classList.remove('has-art');
+      artImg.removeAttribute('src');
+    });
+
     // Forward core events
-    for (const name of ['play', 'pause', 'channelchange', 'error', 'nowplaying', 'volumechange']) {
+    for (const name of ['play', 'pause', 'channelchange', 'channelsupdate', 'error', 'nowplaying', 'volumechange']) {
       core.addEventListener(name, (e) => {
         this._updateUI();
         this.dispatchEvent(new CustomEvent(name, { detail: e.detail, bubbles: true, composed: true }));
@@ -222,5 +250,7 @@ class RadioWidget extends HTMLElement {
   }
 }
 
-customElements.define('radio-widget', RadioWidget);
+if (!customElements.get('radio-widget')) {
+  customElements.define('radio-widget', RadioWidget);
+}
 export { RadioWidget };

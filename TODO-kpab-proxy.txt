@@ -1,21 +1,33 @@
 KPAB.fm Stream Proxy Fix
 ========================
 
+Current app URL:
+  https://kpab.fm/radio.mp3  -> 200 (audio/mpeg, Icecast, 192kbps MP3)
+
+Raya now uses that clean HTTPS URL.
+
+Still weird / worth cleaning up later:
+
 The AzuraCast /listen/ proxy path returns 404:
-  http://kpab.fm/listen/kpab.fm/radio.mp3  → 404
+  https://kpab.fm/listen/kpab.fm/radio.mp3  -> 404
 
-The stream works locally on the Pi:
-  http://localhost:8000/radio.mp3  → 200 (Icecast, 192kbps MP3)
+The now-playing API works, but still advertises a port URL:
+  https://kpab.fm/api/nowplaying/1  -> station.listen_url is https://kpab.fm:8000/radio.mp3
 
-Port 8000 is mapped in Docker but not exposed externally (router/firewall).
+External direct port access currently times out:
+  https://kpab.fm:8000/radio.mp3  -> timeout
 
-Options:
-1. Open port 8000 on the router → stream at http://kpab.fm:8000/radio.mp3
-2. Fix the AzuraCast reverse proxy (nginx) so /listen/ path works
-3. Add a Cloudflare tunnel or similar to expose port 8000 via HTTPS
+Likely setup:
+  Cloudflare/nginx is already proxying /radio.mp3 to the local Icecast mount.
+  AzuraCast's public listen URL still thinks the public mount is :8000.
 
-The now-playing API also needs fixing:
-  http://kpab.fm/api/nowplaying/1  → works but returns http:// listen URLs
+Server cleanup options:
+1. In AzuraCast, set the station/system public URL or reverse proxy settings
+   so listen_url becomes https://kpab.fm/radio.mp3.
+2. Keep /radio.mp3 as the canonical public stream and ignore /listen/.
+3. If /listen/ matters, fix the AzuraCast reverse proxy route to the Icecast
+   mount instead of exposing :8000 directly.
 
-Once fixed, update DEFAULT_CHANNELS in src/radio-core.js with the working URL
-and move KPAB back to the top of the list.
+SSH note:
+  pibulus did not resolve, but pibulus.local exists and rejected the available
+  key for the default local username.
