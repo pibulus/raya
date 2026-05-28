@@ -8,9 +8,15 @@
   <meta property="og:title" content="raya — internet radio for your site">
   <meta property="og:description" content="A chunky embeddable radio widget. Drop it on any page. Zero dependencies.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/raya-og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="raya internet radio widget social card">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="raya — internet radio for your site">
   <meta name="twitter:description" content="A chunky embeddable radio widget. Drop it on any page. Zero dependencies.">
+  <meta name="twitter:image" content="assets/raya-og.jpg">
+  <meta name="twitter:image:alt" content="raya internet radio widget social card">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" as="style">
@@ -443,7 +449,7 @@
       <div class="snippet__code"><span class="c">// load it</span>
 <span class="t">&lt;script</span>
   <span class="a">src</span>=<span class="t">"https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"</span>
-  <span class="a">integrity</span>=<span class="t">"sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX"</span>
+  <span class="a">integrity</span>=<span class="t">"sha384-Ydcw9o4IlgNM8puUfG4uaKz+jZH52qDnPCD+85k/h5PimddxN6LFi+W4kofAeXyK"</span>
   <span class="a">crossorigin</span>=<span class="t">"anonymous"</span>
 <span class="t">&gt;&lt;/script&gt;</span>
 
@@ -486,7 +492,7 @@
 
     const copyBtn = document.getElementById('copy-btn');
     copyBtn.addEventListener('click', async function() {
-      const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js" integrity="sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX" crossorigin="anonymous"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
+      const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js" integrity="sha384-Ydcw9o4IlgNM8puUfG4uaKz+jZH52qDnPCD+85k/h5PimddxN6LFi+W4kofAeXyK" crossorigin="anonymous"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
       try {
         await navigator.clipboard.writeText(snippet);
         this.textContent = 'Copied!';

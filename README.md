@@ -9,7 +9,7 @@ After publishing this package version:
 ```html
 <script
   src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"
-  integrity="sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX"
+  integrity="sha384-Ydcw9o4IlgNM8puUfG4uaKz+jZH52qDnPCD+85k/h5PimddxN6LFi+W4kofAeXyK"
   crossorigin="anonymous"
 ></script>
 
