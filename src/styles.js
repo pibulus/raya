@@ -27,10 +27,13 @@ export const styles = /* css */ `
     --raya-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --raya-off-bg: linear-gradient(135deg, #fff1dd, #ffdbe5 52%, #dff7ef);
 
-    display: inline-block;
+    display: block;
+    inline-size: 344px;
+    max-inline-size: 100%;
     font-family: var(--raya-font-body);
     font-size: 14px;
     color: var(--raya-ink);
+    container-type: inline-size;
   }
 
   :host([theme="dark"]) {
@@ -83,7 +86,7 @@ export const styles = /* css */ `
     background: var(--raya-bg);
     box-shadow: var(--raya-shadow);
     overflow: hidden;
-    width: min(344px, 100vw - 24px);
+    width: 100%;
     transition: box-shadow 300ms ease, transform 300ms var(--raya-spring);
   }
 
@@ -94,6 +97,10 @@ export const styles = /* css */ `
 
   .radio.is-playing {
     box-shadow: 5px 5px 0 var(--raya-ink), 0 0 24px var(--raya-surface-glow);
+  }
+
+  .radio.is-loading {
+    box-shadow: 5px 5px 0 var(--raya-ink), 0 0 18px color-mix(in srgb, var(--raya-accent-2) 42%, transparent);
   }
 
   /* ── Toggle ── */
@@ -114,6 +121,11 @@ export const styles = /* css */ `
     transition: transform 120ms var(--raya-spring);
     position: relative;
     overflow: hidden;
+  }
+
+  .radio__toggle:focus-visible {
+    outline: 2px solid var(--raya-accent);
+    outline-offset: -5px;
   }
 
   .radio__toggle::after {
@@ -281,6 +293,18 @@ export const styles = /* css */ `
     box-shadow: 0 0 10px rgba(255,255,255,0.2);
   }
 
+  .radio.is-loading .radio__pill {
+    border-color: rgba(123,199,255,0.72);
+    background: rgba(123,199,255,0.16);
+    color: currentColor;
+  }
+
+  .radio.is-error .radio__pill {
+    border-color: var(--raya-surface);
+    background: color-mix(in srgb, var(--raya-surface) 18%, transparent);
+    color: currentColor;
+  }
+
   /* Live dot */
   .radio__live-dot {
     width: 8px;
@@ -332,6 +356,7 @@ export const styles = /* css */ `
   .radio__controls {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 10px 14px;
     border-top: var(--raya-border) solid color-mix(in srgb, var(--raya-ink) 15%, transparent);
@@ -348,9 +373,10 @@ export const styles = /* css */ `
     background: var(--raya-bg);
     color: var(--raya-ink);
     font-family: var(--raya-font-mono);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 500;
-    padding: 7px 28px 7px 10px;
+    min-height: 44px;
+    padding: 8px 30px 8px 12px;
     cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23999' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -376,26 +402,52 @@ export const styles = /* css */ `
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+    min-height: 44px;
   }
 
   .radio__volume-icon {
-    font-size: 0.8rem;
+    appearance: none;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: currentColor;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font: inherit;
+    font-size: 1rem;
     cursor: pointer;
     opacity: 0.6;
     transition: opacity 150ms ease, transform 150ms var(--raya-spring);
   }
 
-  .radio__volume-icon:hover { opacity: 1; transform: scale(1.15); }
+  .radio__volume-icon:hover { opacity: 1; transform: scale(1.08); }
+
+  .radio__volume-icon:focus-visible {
+    outline: 2px solid var(--raya-surface);
+    outline-offset: -4px;
+  }
 
   .radio__volume {
     -webkit-appearance: none;
     appearance: none;
-    width: 64px;
+    width: 72px;
+    height: 44px;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .radio__volume:focus-visible {
+    outline: 2px solid var(--raya-surface);
+    outline-offset: -8px;
+  }
+
+  .radio__volume::-webkit-slider-runnable-track {
     height: 8px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--raya-ink) 15%, transparent);
-    outline: none;
-    cursor: pointer;
   }
 
   .radio__volume::-webkit-slider-thumb {
@@ -428,5 +480,52 @@ export const styles = /* css */ `
     border: var(--raya-border) solid var(--raya-ink);
     box-shadow: var(--raya-shadow-sm);
     cursor: pointer;
+  }
+
+  .radio__volume::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--raya-ink) 15%, transparent);
+  }
+
+  @container (max-width: 320px) {
+    .radio__controls {
+      align-items: stretch;
+    }
+
+    .radio__select,
+    .radio__volume-row {
+      flex: 1 0 100%;
+    }
+
+    .radio__volume-row {
+      justify-content: space-between;
+    }
+
+    .radio__volume {
+      flex: 1;
+      width: auto;
+      min-width: 120px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .radio,
+    .radio *,
+    .radio *::before,
+    .radio *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .radio:hover,
+    .radio__toggle:hover,
+    .radio__toggle:active,
+    .radio__volume-icon:hover,
+    .radio__volume::-webkit-slider-thumb:hover,
+    .radio__volume::-webkit-slider-thumb:active {
+      transform: none;
+    }
   }
 `;

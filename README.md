@@ -4,11 +4,20 @@ Embeddable internet radio for any page. Raya is a small Web Component with a sta
 
 ## CDN
 
+After publishing this package version:
+
 ```html
-<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"></script>
+<script
+  src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"
+  integrity="sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX"
+  crossorigin="anonymous"
+></script>
 
 <radio-widget theme="auto" default-channel="kpab"></radio-widget>
 ```
+
+Before promoting a release snippet, verify `npm view raya-radio-widget@0.1.0`,
+jsDelivr, and unpkg all resolve the published bundle.
 
 ## npm
 
@@ -25,6 +34,9 @@ import 'raya-radio-widget';
 ```
 
 ## Custom Channels
+
+Channel lists are trusted configuration. Raya accepts absolute `https:` URLs for
+streams and now-playing endpoints, and ignores malformed channel records.
 
 ```html
 <radio-widget id="radio" theme="auto"></radio-widget>
@@ -64,9 +76,11 @@ import 'raya-radio-widget';
 
 Raya re-emits core events from the component:
 
+- `loading`
 - `play`
 - `pause`
 - `channelchange`
+- `channelsupdate`
 - `volumechange`
 - `nowplaying`
 - `error`
@@ -90,10 +104,27 @@ radio-widget::part(container) {
 
 Available parts: `container`, `toggle`, `controls`.
 
+## Production Notes
+
+Recommended host-page CSP shape:
+
+```http
+Content-Security-Policy:
+  script-src 'self' https://cdn.jsdelivr.net;
+  media-src https://kpab.fm https://ice2.somafm.com;
+  connect-src https://kpab.fm;
+  img-src 'self' https: data:;
+```
+
+If you use custom channels, add their stream, metadata, and artwork origins to
+`media-src`, `connect-src`, and `img-src`. Keep channel config trusted; it drives
+browser requests for audio, metadata, and artwork.
+
 ## Build
 
 ```sh
 npm install
+npm test
 npm run build
 npm run pack:check
 ```

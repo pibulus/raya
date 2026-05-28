@@ -20,6 +20,7 @@ class RadioWidget extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._core = null;
     this._els = {};
+    this._errorMessage = '';
   }
 
   connectedCallback() {
@@ -52,12 +53,14 @@ class RadioWidget extends HTMLElement {
   attributeChangedCallback(name, oldVal, newVal) {
     if (!this._core) return;
     if (name === 'channels' && newVal) {
-      try { this._core.setChannels(JSON.parse(newVal)); this._renderOptions(); }
+      try {
+        if (this._core.setChannels(JSON.parse(newVal))) this._renderOptions();
+      }
       catch { /* bad JSON */ }
     }
     if (name === 'volume' && newVal !== null) {
       this._core.setVolume(this._parseVolume(newVal));
-      if (this._els.volume) this._els.volume.value = this._core.volume * 100;
+      this._updateUI();
     }
     if (name === 'default-channel' && newVal) {
       this._core.switchChannel(newVal).catch((err) => console.warn('[raya]', err.message));
@@ -66,9 +69,11 @@ class RadioWidget extends HTMLElement {
 
   // Public API
   get channels() { return this._core?.channels ?? []; }
-  set channels(list) { this._core?.setChannels(list); this._renderOptions(); }
+  set channels(list) {
+    if (this._core?.setChannels(list)) this._renderOptions();
+  }
   get volume() { return this._core?.volume ?? 0.8; }
-  set volume(n) { this._core?.setVolume(n); }
+  set volume(n) { this._core?.setVolume(n); this._updateUI(); }
   get currentChannel() { return this._core?.currentChannel ?? null; }
   get isPlaying() { return this._core?.isPlaying ?? false; }
   async play(channelId) { await this._core?.play(channelId); }
@@ -84,29 +89,29 @@ class RadioWidget extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
       <div class="radio" part="container">
-        <button class="radio__toggle" part="toggle" type="button" aria-pressed="false">
+        <button class="radio__toggle" part="toggle" type="button" aria-pressed="false" aria-label="Play radio">
           <span class="radio__art" aria-hidden="true">
-            <img class="radio__art-img" alt="" />
+            <img class="radio__art-img" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" />
             <span class="radio__art-fallback">FM</span>
           </span>
           <span class="radio__copy">
-            <span class="radio__label">Radio</span>
-            <span class="radio__status">Off</span>
-            <span class="radio__now-playing"></span>
+            <span class="radio__label" aria-hidden="true">Radio</span>
+            <span class="radio__status" aria-live="polite" aria-atomic="true">Off</span>
+            <span class="radio__now-playing" aria-hidden="true"></span>
           </span>
-          <div class="radio__viz">
+          <div class="radio__viz" aria-hidden="true">
             <span class="radio__viz-bar" style="--h: 10px; --d: 380ms;"></span>
             <span class="radio__viz-bar" style="--h: 14px; --d: 450ms;"></span>
             <span class="radio__viz-bar" style="--h: 8px; --d: 320ms;"></span>
             <span class="radio__viz-bar" style="--h: 12px; --d: 500ms;"></span>
           </div>
-          <span class="radio__live-dot"></span>
-          <span class="radio__pill">Off</span>
+          <span class="radio__live-dot" aria-hidden="true"></span>
+          <span class="radio__pill" aria-hidden="true">Off</span>
         </button>
         <div class="radio__controls" part="controls">
           <select class="radio__select" aria-label="Station"></select>
           <div class="radio__volume-row">
-            <span class="radio__volume-icon" title="Mute">🔊</span>
+            <button class="radio__volume-icon" type="button" title="Mute" aria-label="Mute" aria-pressed="false">🔊</button>
             <input type="range" class="radio__volume" min="0" max="100"
                    value="${Math.round(core.volume * 100)}" aria-label="Volume" />
           </div>
@@ -142,24 +147,41 @@ class RadioWidget extends HTMLElement {
       option.selected = ch.id === current.id;
       return option;
     });
-    select.replaceChildren(...options);
+    select.textContent = '';
+    for (const option of options) select.append(option);
   }
 
   _updateUI() {
     const core = this._core;
     if (!core) return;
-    const { container, toggle, status, pill, select, nowPlaying, art, artImg } = this._els;
+    const { container, toggle, status, pill, select, volume, volumeIcon, nowPlaying, art, artImg } = this._els;
     const playing = core.isPlaying;
+    const loading = core.isLoading;
     const channel = core.currentChannel;
 
     container.classList.toggle('is-playing', playing);
+    container.classList.toggle('is-loading', loading);
+    container.classList.toggle('is-error', !!this._errorMessage);
     toggle.classList.toggle('is-active', playing);
     toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    toggle.setAttribute('aria-label', loading
+      ? `Connecting to ${channel.name}`
+      : playing
+        ? `Pause ${channel.name}`
+        : `Play ${channel.name}`);
 
-    pill.textContent = playing ? 'Live' : 'Off';
-    status.textContent = playing ? (channel.shortLabel || channel.name) : 'Off';
+    pill.textContent = this._errorMessage ? 'Err' : loading ? 'Tune' : playing ? 'Live' : 'Off';
+    status.textContent = this._errorMessage || (loading ? 'Tuning...' : playing ? (channel.shortLabel || channel.name) : 'Off');
 
     if (select.value !== channel.id) select.value = channel.id;
+    if (volume) volume.value = Math.round(core.volume * 100);
+    if (volumeIcon) {
+      const muted = core.volume === 0;
+      volumeIcon.textContent = muted ? '🔇' : '🔊';
+      volumeIcon.title = muted ? 'Unmute' : 'Mute';
+      volumeIcon.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+      volumeIcon.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    }
 
     const np = core.nowPlaying;
     if (np && np.artist && playing) {
@@ -193,18 +215,17 @@ class RadioWidget extends HTMLElement {
         await core.toggle();
       } catch (err) {
         console.warn('[raya]', err.message);
-        // Show error briefly in status
-        const { status, pill } = this._els;
-        status.textContent = 'Stream unavailable';
-        pill.textContent = 'Err';
-        setTimeout(() => this._updateUI(), 2000);
+        this._setError('Stream unavailable');
       }
     });
 
     // Select = switch station
     select.addEventListener('change', async (e) => {
       try { await core.switchChannel(e.target.value); }
-      catch (err) { console.warn('[raya]', err.message); }
+      catch (err) {
+        console.warn('[raya]', err.message);
+        this._setError('Stream unavailable');
+      }
     });
 
     // Volume
@@ -219,13 +240,10 @@ class RadioWidget extends HTMLElement {
       if (core.volume > 0) {
         _saved = core.volume;
         core.setVolume(0);
-        volume.value = 0;
-        volumeIcon.textContent = '🔇';
       } else {
         core.setVolume(_saved || 0.8);
-        volume.value = Math.round(core.volume * 100);
-        volumeIcon.textContent = '🔊';
       }
+      this._updateUI();
     });
 
     artImg.addEventListener('error', () => {
@@ -234,18 +252,32 @@ class RadioWidget extends HTMLElement {
     });
 
     // Forward core events
-    for (const name of ['play', 'pause', 'channelchange', 'channelsupdate', 'error', 'nowplaying', 'volumechange']) {
+    for (const name of ['loading', 'play', 'pause', 'channelchange', 'channelsupdate', 'error', 'nowplaying', 'volumechange']) {
       core.addEventListener(name, (e) => {
+        if (name === 'error') {
+          this._setError('Stream unavailable');
+        } else if (name === 'loading' || name === 'play' || name === 'pause' || name === 'channelchange') {
+          this._clearError();
+        }
         this._updateUI();
         this.dispatchEvent(new CustomEvent(name, { detail: e.detail, bubbles: true, composed: true }));
       });
     }
   }
 
+  _setError(message) {
+    this._errorMessage = message;
+    this._updateUI();
+  }
+
+  _clearError() {
+    this._errorMessage = '';
+  }
+
   _parseVolume(val) {
     if (val === null || val === undefined) return 0.8;
-    const n = parseFloat(val);
-    if (isNaN(n)) return 0.8;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return 0.8;
     return Math.max(0, Math.min(1, n > 1 ? n / 100 : n));
   }
 }

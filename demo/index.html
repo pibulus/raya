@@ -234,7 +234,8 @@
       font-family: var(--font-mono);
       font-size: 0.62rem;
       font-weight: 600;
-      padding: 4px 12px;
+      min-height: 44px;
+      padding: 8px 14px;
       cursor: pointer;
       transition: all 120ms var(--spring);
       box-shadow: 2px 2px 0 rgba(255,255,255,0.1);
@@ -341,7 +342,17 @@
       .hero__title { font-size: clamp(4rem, 26vw, 5.5rem); }
       .snippet__code { font-size: 0.68rem; }
     }
-  </style>
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    </style>
 </head>
 <body>
 
@@ -382,7 +393,11 @@
         <button class="snippet__copy" id="copy-btn" type="button">Copy</button>
       </div>
       <div class="snippet__code"><span class="c">// load it</span>
-<span class="t">&lt;script</span> <span class="a">src</span>=<span class="t">"https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+<span class="t">&lt;script</span>
+  <span class="a">src</span>=<span class="t">"https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"</span>
+  <span class="a">integrity</span>=<span class="t">"sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX"</span>
+  <span class="a">crossorigin</span>=<span class="t">"anonymous"</span>
+<span class="t">&gt;&lt;/script&gt;</span>
 
 <span class="c">// use it</span>
 <span class="t">&lt;radio-widget</span> <span class="a">theme</span>=<span class="t">"dark"</span> <span class="a">default-channel</span>=<span class="t">"kpab"</span><span class="t">&gt;&lt;/radio-widget&gt;</span></div>
@@ -417,10 +432,14 @@
       }
     });
 
-    document.getElementById('copy-btn').addEventListener('click', function() {
-      const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
-      navigator.clipboard.writeText(snippet);
-      this.textContent = 'Copied!';
+    document.getElementById('copy-btn').addEventListener('click', async function() {
+      const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js" integrity="sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX" crossorigin="anonymous"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
+      try {
+        await navigator.clipboard.writeText(snippet);
+        this.textContent = 'Copied!';
+      } catch {
+        this.textContent = 'Copy failed';
+      }
       setTimeout(() => this.textContent = 'Copy', 1500);
     });
   </script>

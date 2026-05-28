@@ -7,6 +7,8 @@
 // ===================================================================
 
 const FALLBACK_STORE = new Map();
+const DEFAULT_VOLUME = 0.8;
+const NOW_PLAYING_INTERVAL = 30000;
 
 const DEFAULT_CHANNELS = [
   {
@@ -105,21 +107,91 @@ function setStored(key, value) {
   value === null ? FALLBACK_STORE.delete(key) : FALLBACK_STORE.set(key, value);
 }
 
+function clampVolume(value, fallback = DEFAULT_VOLUME) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(1, n));
+}
+
+function normalizeHttpsUrl(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function cleanText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function normalizeChannel(channel) {
+  if (!channel || typeof channel !== 'object' || Array.isArray(channel)) return null;
+
+  const id = cleanText(channel.id);
+  const name = cleanText(channel.name);
+  const stream = normalizeHttpsUrl(channel.stream);
+  if (!id || !name || !stream) return null;
+
+  const normalized = { id, name, stream };
+  const shortLabel = cleanText(channel.shortLabel);
+  const description = cleanText(channel.description);
+  const nowPlayingUrl = normalizeHttpsUrl(channel.nowPlayingUrl);
+
+  if (shortLabel) normalized.shortLabel = shortLabel;
+  if (description) normalized.description = description;
+  if (nowPlayingUrl) normalized.nowPlayingUrl = nowPlayingUrl;
+
+  return normalized;
+}
+
+function normalizeChannels(list) {
+  if (!Array.isArray(list)) return [];
+
+  const seen = new Set();
+  const channels = [];
+
+  for (const item of list) {
+    const channel = normalizeChannel(item);
+    if (!channel || seen.has(channel.id)) continue;
+    seen.add(channel.id);
+    channels.push(channel);
+  }
+
+  return channels;
+}
+
 export { DEFAULT_CHANNELS };
 
 export class RadioCore extends EventTarget {
-  constructor({ channels, storagePrefix = 'raya', defaultVolume = 0.8, defaultChannel } = {}) {
+  constructor({ channels, storagePrefix = 'raya', defaultVolume = DEFAULT_VOLUME, defaultChannel } = {}) {
     super();
     this._prefix = storagePrefix;
-    this._channels = channels?.length ? [...channels] : [...DEFAULT_CHANNELS];
+    const customChannels = normalizeChannels(channels);
+    this._channels = customChannels.length ? customChannels : [...DEFAULT_CHANNELS];
     this._audio = null;
     this._playing = false;
+    this._loading = false;
     this._nowPlaying = null;
     this._pollTimer = null;
+    this._pollRun = 0;
+    this._pollControllers = new Set();
+    this._playRun = 0;
 
     // Restore persisted state
-    const storedVolume = getStored(`${this._prefix}.volume`);
-    this._volume = storedVolume !== null ? parseFloat(storedVolume) : defaultVolume;
+    const volumeKey = `${this._prefix}.volume`;
+    const storedVolume = getStored(volumeKey);
+    const parsedStoredVolume = storedVolume === null ? null : Number(storedVolume);
+    if (storedVolume !== null && !Number.isFinite(parsedStoredVolume)) {
+      setStored(volumeKey, null);
+    }
+    this._volume = storedVolume !== null && Number.isFinite(parsedStoredVolume)
+      ? clampVolume(parsedStoredVolume)
+      : clampVolume(defaultVolume);
 
     const storedChannel = getStored(`${this._prefix}.channel`);
     this._channelId = this._validId(storedChannel)
@@ -134,6 +206,7 @@ export class RadioCore extends EventTarget {
   get channels() { return [...this._channels]; }
   get currentChannel() { return this._findChannel(this._channelId); }
   get isPlaying() { return this._playing; }
+  get isLoading() { return this._loading; }
   get volume() { return this._volume; }
   get nowPlaying() { return this._nowPlaying; }
 
@@ -142,19 +215,20 @@ export class RadioCore extends EventTarget {
   // -------------------------------------------------------------------
 
   setChannels(list) {
-    if (!Array.isArray(list) || !list.length) return;
-    this._channels = [...list];
+    const channels = normalizeChannels(list);
+    if (!channels.length) return false;
+    this._channels = channels;
     if (!this._validId(this._channelId)) {
       this._channelId = this._channels[0].id;
       setStored(`${this._prefix}.channel`, this._channelId);
       this._emit('channelchange', { channel: this.currentChannel });
     }
     this._emit('channelsupdate', { channels: this.channels });
+    return true;
   }
 
   setVolume(n) {
-    const value = Number.isFinite(n) ? n : this._volume;
-    this._volume = Math.max(0, Math.min(1, value));
+    this._volume = clampVolume(n, this._volume);
     if (this._audio) this._audio.volume = this._volume;
     setStored(`${this._prefix}.volume`, String(this._volume));
     this._emit('volumechange', { volume: this._volume });
@@ -164,39 +238,50 @@ export class RadioCore extends EventTarget {
     const id = this._validId(channelId) || this._channelId;
     const channel = this._findChannel(id);
     if (!channel) return;
+    const playRun = ++this._playRun;
 
     this._channelId = id;
     setStored(`${this._prefix}.channel`, id);
-
-    const audio = this._ensureAudio();
-    if (audio.src !== channel.stream) {
-      audio.src = channel.stream;
-    }
+    this._loading = true;
+    this._emit('loading', { channel });
 
     try {
+      const audio = this._ensureAudio();
+      if (audio.src !== channel.stream) {
+        audio.src = channel.stream;
+      }
+
       await audio.play();
+      if (playRun !== this._playRun || this._channelId !== id) return;
+      this._loading = false;
       this._playing = true;
       this._emit('play', { channel });
       this._startNowPlaying(channel);
     } catch (err) {
+      if (playRun !== this._playRun || this._channelId !== id) return;
+      this._loading = false;
       this._playing = false;
+      this._stopNowPlaying();
       this._emit('error', { error: err, channel });
       throw err;
     }
   }
 
   pause() {
+    this._playRun += 1;
     if (this._audio) {
       this._audio.pause();
-      this._audio.currentTime = 0;
+      try { this._audio.currentTime = 0; }
+      catch { /* Some streams do not expose a seekable timeline. */ }
     }
+    this._loading = false;
     this._playing = false;
     this._stopNowPlaying();
     this._emit('pause', { channel: this.currentChannel });
   }
 
   async toggle(channelId) {
-    this._playing ? this.pause() : await this.play(channelId);
+    this._playing || this._loading ? this.pause() : await this.play(channelId);
   }
 
   async switchChannel(channelId) {
@@ -212,6 +297,11 @@ export class RadioCore extends EventTarget {
   destroy() {
     this.pause();
     if (this._audio) {
+      this._audio.removeEventListener('waiting', this._handleAudioWaiting);
+      this._audio.removeEventListener('stalled', this._handleAudioWaiting);
+      this._audio.removeEventListener('playing', this._handleAudioPlaying);
+      this._audio.removeEventListener('error', this._handleAudioError);
+      this._audio.removeEventListener('ended', this._handleAudioEnded);
       this._audio.src = '';
       this._audio = null;
     }
@@ -227,6 +317,24 @@ export class RadioCore extends EventTarget {
       this._audio = new Audio();
       this._audio.preload = 'none';
       this._audio.volume = this._volume;
+      this._handleAudioWaiting = () => {
+        if (!this._playing && !this._loading) return;
+        this._loading = true;
+        this._emit('loading', { channel: this.currentChannel });
+      };
+      this._handleAudioPlaying = () => {
+        if (!this._playing && !this._loading) return;
+        const shouldEmit = this._playing && this._loading;
+        this._loading = false;
+        if (shouldEmit) this._emit('play', { channel: this.currentChannel });
+      };
+      this._handleAudioError = () => this._failPlayback(this._audio?.error || new Error('Audio stream error'));
+      this._handleAudioEnded = () => this._failPlayback(new Error('Audio stream ended'));
+      this._audio.addEventListener('waiting', this._handleAudioWaiting);
+      this._audio.addEventListener('stalled', this._handleAudioWaiting);
+      this._audio.addEventListener('playing', this._handleAudioPlaying);
+      this._audio.addEventListener('error', this._handleAudioError);
+      this._audio.addEventListener('ended', this._handleAudioEnded);
     }
     return this._audio;
   }
@@ -244,39 +352,61 @@ export class RadioCore extends EventTarget {
     this.dispatchEvent(new CustomEvent(name, { detail }));
   }
 
+  _failPlayback(error) {
+    if (!this._playing && !this._loading) return;
+    const channel = this.currentChannel;
+    this._loading = false;
+    this._playing = false;
+    this._stopNowPlaying();
+    this._emit('error', { error, channel });
+  }
+
   _startNowPlaying(channel) {
     this._stopNowPlaying();
     if (!channel.nowPlayingUrl) {
       this._nowPlaying = null;
       return;
     }
+    const pollRun = ++this._pollRun;
     const poll = async () => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (controller) this._pollControllers.add(controller);
       try {
-        const res = await fetch(channel.nowPlayingUrl);
+        const res = await fetch(channel.nowPlayingUrl, controller ? { signal: controller.signal } : undefined);
         if (!res.ok) return;
         const data = await res.json();
+        if (pollRun !== this._pollRun || !this._playing || this._channelId !== channel.id) return;
         const np = data?.now_playing?.song;
         if (np) {
+          const art = normalizeHttpsUrl(np.art);
           this._nowPlaying = {
             title: np.title || '',
             artist: np.artist || '',
-            art: np.art || data?.now_playing?.song?.art || null,
+            art,
           };
           this._emit('nowplaying', { nowPlaying: this._nowPlaying });
         }
-      } catch {
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
         // Silently skip — now-playing is a nice-to-have
+      } finally {
+        if (controller) this._pollControllers.delete(controller);
       }
     };
     poll();
-    this._pollTimer = setInterval(poll, 30000);
+    this._pollTimer = setInterval(poll, NOW_PLAYING_INTERVAL);
   }
 
   _stopNowPlaying() {
+    this._pollRun += 1;
     if (this._pollTimer) {
       clearInterval(this._pollTimer);
       this._pollTimer = null;
     }
+    for (const controller of this._pollControllers) {
+      controller.abort();
+    }
+    this._pollControllers.clear();
     this._nowPlaying = null;
   }
 }

@@ -23,7 +23,8 @@
   ],
   "scripts": {
     "dev": "npx serve . -p 3333",
-    "build": "esbuild src/radio-widget.js --bundle --minify --format=iife --global-name=RayaRadio --outfile=dist/radio-widget.min.js",
+    "build": "esbuild src/radio-widget.js --bundle --minify --format=iife --target=es2019 --global-name=RayaRadio --outfile=dist/radio-widget.min.js",
+    "test": "node --test test/*.test.js",
     "prepack": "npm run build",
     "pack:check": "npm pack --dry-run"
   },
