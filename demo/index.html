@@ -5,10 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>raya — internet radio for your site</title>
   <meta name="description" content="A chunky little embeddable radio widget. Drop it on any page.">
+  <meta property="og:title" content="raya — internet radio for your site">
+  <meta property="og:description" content="A chunky embeddable radio widget. Drop it on any page. Zero dependencies.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="raya — internet radio for your site">
+  <meta name="twitter:description" content="A chunky embeddable radio widget. Drop it on any page. Zero dependencies.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=block" as="style">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=block" rel="stylesheet">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" as="style">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -45,7 +51,7 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 999;
+      z-index: 2;
       opacity: 0.035;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
@@ -69,11 +75,11 @@
       z-index: 1;
       max-width: 760px;
       margin: 0 auto;
-      padding: 64px 24px 88px;
+      padding: 64px 24px 80px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 36px;
+      gap: 40px;
     }
 
     /* ── Hero ── */
@@ -108,7 +114,7 @@
       font-family: var(--font-mono);
       font-size: 0.82rem;
       color: rgba(232, 224, 214, 0.55);
-      letter-spacing: 0;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
     }
 
@@ -123,11 +129,6 @@
 
     .stage__glow {
       position: relative;
-      transition: transform 300ms var(--spring);
-    }
-
-    .stage__glow:hover {
-      transform: scale(1.02);
     }
 
     .stage__glow::before {
@@ -172,7 +173,7 @@
       font-size: 1.08rem;
       font-weight: 600;
       line-height: 1.7;
-      color: #ddd;
+      color: var(--ink);
       padding: 6px 0;
     }
 
@@ -206,7 +207,7 @@
       font-size: 0.65rem;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0;
+      letter-spacing: 0.05em;
     }
 
     .snippet__dots {
@@ -343,6 +344,42 @@
       .snippet__code { font-size: 0.68rem; }
     }
 
+    /* ── Theme comparison ── */
+    .themes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .theme-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-card__label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* ── Copy success animation ── */
+    @keyframes copySuccess {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.06); border-color: var(--accent); color: var(--accent); }
+      100% { transform: scale(1); }
+    }
+
+    .snippet__copy.did-copy {
+      animation: copySuccess 300ms var(--spring) forwards;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -370,17 +407,28 @@
       <p class="stage__np" id="np"></p>
     </section>
 
+    <div class="themes">
+      <div class="theme-card">
+        <span class="theme-card__label">dark</span>
+        <radio-widget theme="dark" default-channel="groovesalad"></radio-widget>
+      </div>
+      <div class="theme-card">
+        <span class="theme-card__label">light</span>
+        <radio-widget theme="light" default-channel="groovesalad"></radio-widget>
+      </div>
+    </div>
+
     <p class="pitch">
       A <em>sticky little radio</em> for pages that need an actual station dial.
       KPAB up front, SomaFM in the pocket, no framework required.
     </p>
 
-    <div class="kickers">
-      <span class="kicker">Web Component</span>
-      <span class="kicker">Any MP3 stream</span>
-      <span class="kicker">Zero deps</span>
-      <span class="kicker">Themeable</span>
-    </div>
+    <ul class="kickers" role="list">
+      <li class="kicker">Web Component</li>
+      <li class="kicker">Any MP3 stream</li>
+      <li class="kicker">Zero deps</li>
+      <li class="kicker">Themeable</li>
+    </ul>
 
     <section class="snippet">
       <div class="snippet__header">
@@ -424,21 +472,28 @@
       np.textContent = '';
       np.classList.remove('is-live');
     });
+    radio.addEventListener('channelchange', () => {
+      np.textContent = '';
+      np.classList.remove('is-live');
+    });
     radio.addEventListener('nowplaying', (e) => {
       const d = e.detail.nowPlaying;
       if (d?.artist) {
-        np.textContent = `${d.artist} - ${d.title}`;
+        np.textContent = `${d.artist} — ${d.title}`;
         np.classList.add('is-live');
       }
     });
 
-    document.getElementById('copy-btn').addEventListener('click', async function() {
+    const copyBtn = document.getElementById('copy-btn');
+    copyBtn.addEventListener('click', async function() {
       const snippet = '<script src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js" integrity="sha384-st3kVenXGJCPrsEbmLEkZ6skMgtbfrqZHNwsKlkSZTXEZPcPUxK2rvP+uKOHSCiX" crossorigin="anonymous"><\/script>\n<radio-widget theme="dark" default-channel="kpab"><\/radio-widget>';
       try {
         await navigator.clipboard.writeText(snippet);
         this.textContent = 'Copied!';
+        this.classList.add('did-copy');
+        setTimeout(() => this.classList.remove('did-copy'), 350);
       } catch {
-        this.textContent = 'Copy failed';
+        this.textContent = 'Failed';
       }
       setTimeout(() => this.textContent = 'Copy', 1500);
     });

@@ -163,18 +163,28 @@ class RadioWidget extends HTMLElement {
     container.classList.toggle('is-loading', loading);
     container.classList.toggle('is-error', !!this._errorMessage);
     toggle.classList.toggle('is-active', playing);
-    toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    toggle.setAttribute('aria-label', loading
-      ? `Connecting to ${channel.name}`
-      : playing
-        ? `Pause ${channel.name}`
-        : `Play ${channel.name}`);
+    toggle.setAttribute('aria-pressed', playing || loading ? 'true' : 'false');
+    toggle.setAttribute('aria-busy', loading ? 'true' : 'false');
+    if (this._errorMessage) {
+      toggle.setAttribute('aria-label', `Retry — ${channel.name}`);
+    } else if (loading) {
+      toggle.setAttribute('aria-label', `Connecting to ${channel.name}`);
+    } else if (playing) {
+      toggle.setAttribute('aria-label', `Pause ${channel.name}`);
+    } else {
+      toggle.setAttribute('aria-label', `Play ${channel.name}`);
+    }
 
-    pill.textContent = this._errorMessage ? 'Err' : loading ? 'Tune' : playing ? 'Live' : 'Off';
-    status.textContent = this._errorMessage || (loading ? 'Tuning...' : playing ? (channel.shortLabel || channel.name) : 'Off');
+    pill.textContent = this._errorMessage ? 'Retry' : loading ? 'Tune' : playing ? 'Live' : 'Off';
+    status.textContent = this._errorMessage ? `${this._errorMessage} — tap to retry` : (loading ? 'Tuning...' : playing ? (channel.shortLabel || channel.name) : 'Off');
 
+    select.disabled = loading;
     if (select.value !== channel.id) select.value = channel.id;
-    if (volume) volume.value = Math.round(core.volume * 100);
+    if (volume) {
+      const volPct = Math.round(core.volume * 100);
+      volume.value = volPct;
+      volume.style.setProperty('--vol', `${volPct}%`);
+    }
     if (volumeIcon) {
       const muted = core.volume === 0;
       volumeIcon.textContent = muted ? '🔇' : '🔊';
@@ -230,7 +240,9 @@ class RadioWidget extends HTMLElement {
 
     // Volume
     volume.addEventListener('input', (e) => {
-      core.setVolume(parseInt(e.target.value, 10) / 100);
+      const pct = parseInt(e.target.value, 10);
+      core.setVolume(pct / 100);
+      e.target.style.setProperty('--vol', `${pct}%`);
     });
 
     // Mute toggle

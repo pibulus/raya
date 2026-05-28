@@ -134,10 +134,14 @@ export const styles = /* css */ `
     inset: 0;
     background: linear-gradient(135deg, #ff5c77, #f7a84f 38%, #8fddc2 72%, #7bc7ff);
     background-size: 300% 300%;
-    animation: toggleGrad 6s ease-in-out infinite;
+    animation: none;
     opacity: 0;
     transition: opacity 400ms ease;
     z-index: 0;
+  }
+
+  .radio__toggle.is-active::after {
+    animation: toggleGrad 6s ease-in-out infinite;
   }
 
   @keyframes toggleGrad {
@@ -156,7 +160,7 @@ export const styles = /* css */ `
   .radio__toggle:active { transform: scale(0.97); }
 
   .radio__toggle.is-active::after { opacity: 1; }
-  .radio__toggle.is-active { color: white; }
+  .radio__toggle.is-active { color: var(--raya-ink); }
 
   .radio__toggle:not(.is-active) .radio__label { color: var(--raya-off-label); }
   .radio__toggle:not(.is-active) .radio__status { color: var(--raya-off-status); }
@@ -204,15 +208,16 @@ export const styles = /* css */ `
     font-family: var(--raya-font-mono);
     font-size: 0.82rem;
     font-weight: 800;
-    letter-spacing: 0;
-    color: rgba(0,0,0,0.65);
+    letter-spacing: 0.04em;
+    color: var(--raya-ink);
+    opacity: 0.7;
   }
 
   .radio__art.has-art .radio__art-fallback { opacity: 0; }
 
   .radio__toggle.is-active .radio__art {
     animation: artPop 420ms var(--raya-spring);
-    box-shadow: 3px 3px 0 rgba(0,0,0,0.28);
+    box-shadow: var(--raya-shadow-sm);
   }
 
   @keyframes artPop {
@@ -233,13 +238,13 @@ export const styles = /* css */ `
 
   .radio__label {
     font-family: var(--raya-font-mono);
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
-    letter-spacing: 0;
+    letter-spacing: 0.05em;
     color: var(--raya-muted);
   }
 
-  .radio__toggle.is-active .radio__label { color: rgba(255,255,255,0.65); }
+  .radio__toggle.is-active .radio__label { color: rgba(0,0,0,0.55); }
 
   .radio__status {
     font-weight: 700;
@@ -247,13 +252,12 @@ export const styles = /* css */ `
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    letter-spacing: 0;
   }
 
   .radio__now-playing {
     font-family: var(--raya-font-mono);
-    font-size: 0.65rem;
-    color: rgba(255,255,255,0.55);
+    font-size: 0.75rem;
+    color: rgba(0,0,0,0.55);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -274,10 +278,10 @@ export const styles = /* css */ `
   /* Pill */
   .radio__pill {
     font-family: var(--raya-font-mono);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0;
+    letter-spacing: 0.05em;
     padding: 5px 14px;
     border-radius: 999px;
     border: var(--raya-border) solid var(--raya-ink);
@@ -287,10 +291,10 @@ export const styles = /* css */ `
   }
 
   .radio__toggle.is-active .radio__pill {
-    border-color: rgba(255,255,255,0.5);
-    background: rgba(255,255,255,0.2);
-    color: white;
-    box-shadow: 0 0 10px rgba(255,255,255,0.2);
+    border-color: rgba(0,0,0,0.35);
+    background: rgba(0,0,0,0.12);
+    color: var(--raya-ink);
+    box-shadow: 0 0 10px rgba(0,0,0,0.12);
   }
 
   .radio.is-loading .radio__pill {
@@ -342,7 +346,8 @@ export const styles = /* css */ `
   .radio__viz-bar {
     width: 3px;
     border-radius: 2px;
-    background: rgba(255,255,255,0.75);
+    background: var(--raya-ink);
+    opacity: 0.65;
     animation: viz var(--d, 400ms) ease-in-out infinite alternate;
   }
 
@@ -358,7 +363,7 @@ export const styles = /* css */ `
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 10px 14px;
+    padding: 12px 16px;
     border-top: var(--raya-border) solid color-mix(in srgb, var(--raya-ink) 15%, transparent);
     background:
       linear-gradient(90deg, color-mix(in srgb, var(--raya-accent-2) 9%, transparent), transparent 45%),
@@ -394,6 +399,11 @@ export const styles = /* css */ `
   .radio__select:focus-visible {
     outline: 2px solid var(--raya-surface);
     outline-offset: 1px;
+  }
+
+  .radio__select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   /* Volume */
@@ -447,7 +457,11 @@ export const styles = /* css */ `
   .radio__volume::-webkit-slider-runnable-track {
     height: 8px;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--raya-ink) 15%, transparent);
+    background: linear-gradient(
+      to right,
+      var(--raya-accent) var(--vol, 80%),
+      color-mix(in srgb, var(--raya-ink) 15%, transparent) var(--vol, 80%)
+    );
   }
 
   .radio__volume::-webkit-slider-thumb {
@@ -486,6 +500,12 @@ export const styles = /* css */ `
     height: 8px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--raya-ink) 15%, transparent);
+  }
+
+  .radio__volume::-moz-range-progress {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--raya-accent);
   }
 
   @container (max-width: 320px) {
