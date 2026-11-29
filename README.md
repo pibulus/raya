@@ -2,6 +2,8 @@
 
 Embeddable internet radio for any page. Raya is a small Web Component with a station picker, volume control, local volume/channel memory, and optional now-playing data.
 
+![Raya embeddable internet radio widget in dark and light themes](screenshots/hero.png)
+
 ## CDN
 
 After publishing this package version:
