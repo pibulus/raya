@@ -1,51 +1,27 @@
-# raya-radio-widget
+# raya
 
-Embeddable internet radio for any page. Raya is a small Web Component with a station picker, volume control, local volume/channel memory, and optional now-playing data.
+Drop-in internet radio player for any webpage. One `<radio-widget>` tag, zero dependencies, Shadow DOM styling that stays out of your site's CSS.
+
+Includes a station picker, volume control, saved channel/volume memory, and optional now-playing metadata.
 
 ![Raya embeddable internet radio widget in dark and light themes](screenshots/hero.png)
 
-## CDN
-
-After publishing this package version:
+## Quick start
+Drop in `dist/radio-widget.min.js` directly or via jsDelivr:
 
 ```html
-<script
-  src="https://cdn.jsdelivr.net/npm/raya-radio-widget@0.1.0/dist/radio-widget.min.js"
-  integrity="sha384-Ydcw9o4IlgNM8puUfG4uaKz+jZH52qDnPCD+85k/h5PimddxN6LFi+W4kofAeXyK"
-  crossorigin="anonymous"
-></script>
+<script src="https://cdn.jsdelivr.net/gh/pibulus/raya@main/dist/radio-widget.min.js"></script>
 
 <radio-widget theme="auto" default-channel="kpab"></radio-widget>
 ```
 
-Before promoting a release snippet, verify `npm view raya-radio-widget@0.1.0`,
-jsDelivr, and unpkg all resolve the published bundle.
-
-## npm
-
-```sh
-npm install raya-radio-widget
-```
-
-```js
-import 'raya-radio-widget';
-```
-
-```html
-<radio-widget theme="dark"></radio-widget>
-```
-
-## Custom Channels
-
-Channel lists are trusted configuration. Raya accepts absolute `https:` URLs for
-streams and now-playing endpoints, and ignores malformed channel records.
+## Custom channels
+Pass an array of station objects (`https:` stream and optional `nowPlayingUrl`):
 
 ```html
 <radio-widget id="radio" theme="auto"></radio-widget>
 
 <script type="module">
-  import 'raya-radio-widget';
-
   document.getElementById('radio').channels = [
     {
       id: 'kpab',
@@ -54,79 +30,15 @@ streams and now-playing endpoints, and ignores malformed channel records.
       description: 'Brunswick pirate radio.',
       stream: 'https://kpab.fm/radio.mp3',
       nowPlayingUrl: 'https://kpab.fm/api/nowplaying/1'
-    },
-    {
-      id: 'groovesalad',
-      name: 'Groove Salad',
-      shortLabel: 'Groove Salad',
-      description: 'Ambient and downtempo beats.',
-      stream: 'https://ice2.somafm.com/groovesalad-128-mp3'
     }
   ];
 </script>
 ```
 
-## Attributes
+## Attributes & styling
+- **Attributes:** `theme` (`auto` | `light` | `dark`), `channels`, `default-channel`, `volume` (`0` to `1` or `0` to `100`), `storage-key`.
+- **Events:** `loading`, `play`, `pause`, `channelchange`, `channelsupdate`, `volumechange`, `nowplaying`, `error`.
+- **CSS parts:** `container`, `toggle`, `controls` (override `--raya-surface` and `--raya-accent` via `radio-widget::part(container)`).
 
-- `theme`: `auto`, `light`, or `dark`.
-- `channels`: JSON array of channel objects.
-- `default-channel`: channel id used when no saved station exists.
-- `volume`: `0` to `1`, or `0` to `100`.
-- `storage-key`: localStorage namespace for saved volume and channel.
-
-## Events
-
-Raya re-emits core events from the component:
-
-- `loading`
-- `play`
-- `pause`
-- `channelchange`
-- `channelsupdate`
-- `volumechange`
-- `nowplaying`
-- `error`
-
-```js
-document.querySelector('radio-widget').addEventListener('nowplaying', (event) => {
-  console.log(event.detail.nowPlaying);
-});
-```
-
-## Styling
-
-The component uses Shadow DOM and exposes parts for host-page styling:
-
-```css
-radio-widget::part(container) {
-  --raya-surface: #ff5c77;
-  --raya-accent: #b9f27c;
-}
-```
-
-Available parts: `container`, `toggle`, `controls`.
-
-## Production Notes
-
-Recommended host-page CSP shape:
-
-```http
-Content-Security-Policy:
-  script-src 'self' https://cdn.jsdelivr.net;
-  media-src https://kpab.fm https://ice2.somafm.com;
-  connect-src https://kpab.fm;
-  img-src 'self' https: data:;
-```
-
-If you use custom channels, add their stream, metadata, and artwork origins to
-`media-src`, `connect-src`, and `img-src`. Keep channel config trusted; it drives
-browser requests for audio, metadata, and artwork.
-
-## Build
-
-```sh
-npm install
-npm test
-npm run build
-npm run pack:check
-```
+## License
+[MIT](LICENSE). Built by [Pablo](https://madebypablo.app) in Melbourne and Bangkok.
